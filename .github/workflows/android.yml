@@ -1,3 +1,4 @@
+
 name: Gerar APK House Marcio Control
 
 on:
@@ -40,6 +41,36 @@ jobs:
             exit 1
           fi
           echo "dir=$(dirname "$SETTINGS")" >> "$GITHUB_OUTPUT"
+
+      - name: Corrigir compatibilidade Java e Kotlin
+        run: |
+          PROJECT_DIR="${{ steps.projeto.outputs.dir }}"
+          MODULE_FILE=$(find "$PROJECT_DIR" -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) -not -path '*/build/*' | head -n 1)
+
+          if [ -z "$MODULE_FILE" ]; then
+            echo "Arquivo Gradle do módulo app não encontrado."
+            exit 1
+          fi
+
+          if [[ "$MODULE_FILE" == *.kts ]]; then
+            cat >> "$MODULE_FILE" <<'EOF'
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions {
+                  jvmTarget = "1.8"
+              }
+          }
+          EOF
+          else
+            cat >> "$MODULE_FILE" <<'EOF'
+
+          tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              kotlinOptions {
+                  jvmTarget = '1.8'
+              }
+          }
+          EOF
+          fi
 
       - name: Compilar APK
         run: |
