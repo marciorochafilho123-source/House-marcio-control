@@ -1,0 +1,52 @@
+
+name: Gerar APK House Marcio Control
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - principal
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extrair projeto ZIP
+        run: |
+          for f in *.zip; do
+            if [ -f "$f" ]; then
+              unzip -o "$f" -d projeto
+            fi
+          done
+
+      - name: Compilar APK
+        run: |
+          DIR=$(find . -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          if [ -z "$DIR" ]; then
+            echo "Projeto Gradle não encontrado."
+            exit 1
+          fi
+          cd "$DIR"
+          gradle assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: House-Marcio-Control-APK
+          path: "**/build/outputs/apk/debug/*.apk"
+concurrency: 
